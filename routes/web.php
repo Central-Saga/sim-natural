@@ -50,22 +50,25 @@ Route::middleware(['auth'])->group(function () {
         Volt::route('/edit/{id}', 'pages.products.edit')->name('product.edit');
     });
 
-    // Stock transaction management - Admin dan Karyawan Gudang
+    // Stock transaction - semua user dengan minimal permission 'mengelola transaksi stok'
     Route::prefix('stock-transaction')->middleware(['permission:melihat transaksi stok'])->group(function () {
         Volt::route('/', 'pages.stock-transactions.index')->name('stock-transaction.index');
+        Volt::route('/create', 'pages.stock-transactions.create')->name('stock-transaction.create');
+        Volt::route('/edit/{id}', 'pages.stock-transactions.edit')->name('stock-transaction.edit');
         Volt::route('/{id}', 'pages.stock-transactions.show')->name('stock-transaction.show');
     });
 
     // Stock transaction create/edit - hanya Admin dan Karyawan Gudang
-    Route::prefix('stock-transaction')->middleware(['permission:mengelola transaksi stok'])->group(function () {
-        Volt::route('/create', 'pages.stock-transactions.create')->name('stock-transaction.create');
-        Volt::route('/edit/{id}', 'pages.stock-transactions.edit')->name('stock-transaction.edit');
-    });
+    // Route::prefix('stock-transaction')->middleware(['permission:mengelola transaksi stok'])->group(function () {
+    //     Volt::route('/create', 'pages.stock-transactions.create')->name('stock-transaction.create');
+    //     Volt::route('/edit/{id}', 'pages.stock-transactions.edit')->name('stock-transaction.edit');
+    // });
 
     // Export PDF - hanya Admin dan Akuntan
     Route::middleware(['permission:mencetak laporan'])->group(function () {
         Route::get('/export-stock-pdf', [\App\Http\Controllers\StockTransactionExportController::class, 'exportPdf'])->name('stock-transaction.export-pdf');
     });
+    
 });
 
 // Test route completely outside middleware
