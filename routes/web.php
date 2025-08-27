@@ -51,7 +51,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Stock transaction - semua user dengan minimal permission 'mengelola transaksi stok'
-    Route::prefix('stock-transaction')->middleware(['permission:melihat transaksi stok'])->group(function () {
+    Route::prefix('stock-transaction')->middleware(['permission:mengelola transaksi stok'])->group(function () {
         Volt::route('/', 'pages.stock-transactions.index')->name('stock-transaction.index');
         Volt::route('/create', 'pages.stock-transactions.create')->name('stock-transaction.create');
         Volt::route('/edit/{id}', 'pages.stock-transactions.edit')->name('stock-transaction.edit');
