@@ -20,5 +20,6 @@ class DatabaseSeeder extends Seeder
             // ProductSeeder::class,
             // StockTransactionSeeder::class,
         ]);
+    
     }
 }
