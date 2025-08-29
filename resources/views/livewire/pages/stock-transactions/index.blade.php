@@ -1,5 +1,6 @@
 <?php
 
+use Carbon\Carbon;
 use Livewire\Volt\Component;
 use App\Models\StockTransaction;
 use App\Services\StockTransactionService;
@@ -18,6 +19,7 @@ new class extends Component {
     public $selectedUser = '';
     public $dateFrom = '';
     public $dateTo = '';
+    public $periodType = '';
     public $showDeleteModal = false;
     public $transactionToDelete = null;
 
@@ -29,6 +31,7 @@ new class extends Component {
         'selectedUser' => ['except' => ''],
         'dateFrom' => ['except' => ''],
         'dateTo' => ['except' => ''],
+        'periodType' => ['except' => ''],
     ];
 
     public function updatingSearch()
@@ -58,11 +61,29 @@ new class extends Component {
 
     public function updatingDateFrom()
     {
+        // If user selects start date, reset period type to all time
+        if ($this->periodType !== '') {
+            $this->periodType = '';
+        }
         $this->resetPage();
     }
 
     public function updatingDateTo()
     {
+        // If user selects end date, reset period type to all time
+        if ($this->periodType !== '') {
+            $this->periodType = '';
+        }
+        $this->resetPage();
+    }
+
+    public function updatingPeriodType()
+    {
+        // Reset date range when period type changes
+        if ($this->periodType !== '') {
+            $this->dateFrom = '';
+            $this->dateTo = '';
+        }
         $this->resetPage();
     }
 
@@ -75,7 +96,8 @@ new class extends Component {
             'selectedProduct',
             'selectedUser',
             'dateFrom',
-            'dateTo'
+            'dateTo',
+            'periodType'
         ]);
         $this->resetPage();
     }
@@ -164,12 +186,32 @@ new class extends Component {
             $query->where('user_id', $this->selectedUser);
         }
 
-        if ($this->dateFrom) {
-            $query->whereDate('created_at', '>=', $this->dateFrom);
-        }
-
-        if ($this->dateTo) {
-            $query->whereDate('created_at', '<=', $this->dateTo);
+        // Handle period type filtering
+        if ($this->periodType) {
+            $now = now();
+            switch ($this->periodType) {
+                case 'daily':
+                    $date = $this->dateFrom ? Carbon::parse($this->dateFrom) : $now;
+                    $query->whereDate('created_at', $date);
+                    break;
+                case 'monthly':
+                    $date = $this->dateFrom ? Carbon::parse($this->dateFrom) : $now;
+                    $query->whereYear('created_at', $date->year)
+                          ->whereMonth('created_at', $date->month);
+                    break;
+                case 'yearly':
+                    $year = $this->dateFrom ? Carbon::parse($this->dateFrom)->year : $now->year;
+                    $query->whereYear('created_at', $year);
+                    break;
+            }
+        } else {
+            // Use custom date range if period type is not selected
+            if ($this->dateFrom) {
+                $query->whereDate('created_at', '>=', $this->dateFrom);
+            }
+            if ($this->dateTo) {
+                $query->whereDate('created_at', '<=', $this->dateTo);
+            }
         }
 
         $transactions = $query->latest()->paginate(15);
@@ -208,7 +250,15 @@ new class extends Component {
                 </a>
                 @endcan
                 @can('mencetak laporan')
-                <a href="{{ url('/export-stock-pdf') }}" target="_blank"
+                <a href="{{ url('/export-stock-pdf?' . http_build_query([
+                    'type' => $selectedType,
+                    'status' => $selectedStatus,
+                    'product' => $selectedProduct,
+                    'period' => $periodType,
+                    'dateFrom' => $dateFrom,
+                    'dateTo' => $dateTo
+                ])) }}" 
+                    target="_blank"
                     class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -312,6 +362,48 @@ new class extends Component {
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Period Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ __('Period Type')
+                        }}</label>
+                    <select wire:model.live="periodType"
+                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                        <option value="">{{ __('All Time') }}</option>
+                        <option value="daily">{{ __('Daily') }}</option>
+                        <option value="monthly">{{ __('Monthly') }}</option>
+                        <option value="yearly">{{ __('Yearly') }}</option>
+                    </select>
+                </div>
+<!-- Date Range -->
+                <div class="lg:col-span-2 grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            {{ __('Start Date') }}
+                            @if($periodType)
+                            <span class="text-xs text-gray-500">({{ __() }})</span>
+                            @endif
+                        </label>
+                        <input 
+                            wire:model.live="dateFrom" 
+                            type="date"
+                            @if($periodType) disabled @endif
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100 dark:disabled:bg-gray-600 disabled:cursor-not-allowed">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            {{ __('End Date') }}
+                            @if($periodType)
+                            <span class="text-xs text-gray-500">({{ __() }})</span>
+                            @endif
+                        </label>
+                        <input 
+                            wire:model.live="dateTo" 
+                            type="date"
+                            @if($periodType) disabled @endif
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100 dark:disabled:bg-gray-600 disabled:cursor-not-allowed">
+                    </div>
+                </div>
+
                 <!-- Search -->
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ __('Search')

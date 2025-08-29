@@ -50,7 +50,7 @@ class StockTransactionFactory extends Factory
             'quantity_after' => $quantityAfter,
             'status' => $this->faker->randomElement(['completed', 'pending', 'cancelled']),
             'notes' => $this->faker->optional(0.7)->sentence(),
-            'created_at' => $this->faker->dateTimeBetween('-6 months', 'now'),
+            'created_at' => $this->faker->dateTimeBetween('-2 years', 'now'),
             'updated_at' => function (array $attributes) {
                 return $attributes['created_at'];
             },

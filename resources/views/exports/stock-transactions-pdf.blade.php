@@ -41,9 +41,9 @@
 </head>
 
 <body>
-    <div class="header">Laporan Transaksi Stok</div>
+    <div class="header">{{ $title ?? 'Laporan Transaksi Stok' }}</div>
     <div class="subheader">
-        Semua Data Transaksi
+        {{ $subtitle ?? 'Semua Data Transaksi' }}
     </div>
     <table>
         <thead>
